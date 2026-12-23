@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>冯时越 - 视觉设计师</title>
-    <link rel="stylesheet" href="./css/style.css?v=202612231630">
+    <link rel="stylesheet" href="./css/style.css?v=202612232050">
     <link rel="icon" type="image/png" sizes="512x512" href="./assets/public/favicon.png" />
     <link rel="apple-touch-icon" href="./assets/public/favicon.png" />
 </head>
@@ -277,7 +277,18 @@
     </div>
     <div class="footer">
         <div class="footer-content">
-            <div class="footer-dots" aria-hidden="true"></div>
+            <div class="footer-dots" aria-hidden="true">
+                <div class="gh-mosaic" id="mosaic" data-cursor="true" data-animate="true">
+                    <div class="gh-grid" id="grid"></div>
+                    <div class="gh-slot" id="slot"></div>
+                    <div class="gh-cursor" id="cursor">
+                        <svg class="gh-cursor__arrow" viewBox="0 0 28 34" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M2 2 L2 27 L9 20.5 L13.6 31.5 L18.2 29.2 L13.8 18.6 L23 18 Z" fill="#4C9BEF" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="gh-cursor__ring"></span>
+                    </div>
+                </div>
+            </div>
             <div class="copyright">
                 <div>© 2025 Design by <a href="./index.html">冯时越</a></div>
                 <span>|</span>
@@ -319,8 +330,8 @@
     checkVisibility();
     checkScroll();
 </script>
-<script src="./js/main.js?v=202612232040"></script>
-<script type="module" src="./js/footer-scene.js?v=202612232040"></script>
+<script src="./js/main.js?v=202612232050"></script>
+<script src="./js/mosaic-widget.js?v=202612232050"></script>
 <script src='./js/anime.js'></script>
 <script src='./js/firework.js'></script>
 
