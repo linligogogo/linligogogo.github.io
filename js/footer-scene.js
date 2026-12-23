@@ -50,9 +50,9 @@ import {
         const rows = MAP.length;
         const cols = MAP[0].length;
 
-        // 列行间距与方块尺寸（留细缝）
-        const gapX = 1.0, gapY = 1.0;
-        const geo = new BoxGeometry(0.84, 0.84, 0.1);
+        // 列行间距与扁宽方块（宽约 2×高，留细缝）
+        const gapX = 1.7, gapY = 0.85;
+        const geo = new BoxGeometry(1.5, 0.7, 0.1);
 
         const cubes = [];
         const group = new Group();
