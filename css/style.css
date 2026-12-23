@@ -451,11 +451,9 @@ img {
 
 /* ===== 页脚马赛克横幅外层容器 ===== */
 .footer-dots {
-  width: 100%;
-  max-width: var(--mw);
-  height: auto;
-  display: block;
-  margin: 0 auto 20px;
+  width: 100vw;
+  max-width: none;
+  margin: 0 calc(50% - 50vw) 20px;
 }
 
 .footer .footer-content a {
