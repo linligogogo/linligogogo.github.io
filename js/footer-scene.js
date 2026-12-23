@@ -1,9 +1,9 @@
-// --- 首页底部 3D 方块场景（three.js ESM）---
-// 1:1 复刻 GitHub 社区横幅：扁平方块网格，多彩方块按原图位置分布，右侧留白；
-// 原 Octocat 形象区域以浅灰占位块标记；方块在三维空间轻微浮动，鼠标移动整体视差跟随。
+// --- 首页底部方块网格墙（three.js ESM）---
+// 复刻 GitHub 社区横幅：一整面浅灰白方格打底，彩色方块按原图位置散落，
+// 原 Octocat 区域以浅灰占位块标记；方格扁平、留细缝，整体轻微浮动 + 鼠标视差。
 import {
-    Scene, PerspectiveCamera, WebGLRenderer, AmbientLight, DirectionalLight,
-    BoxGeometry, Mesh, MeshLambertMaterial, Group, Color, Clock
+    Scene, PerspectiveCamera, WebGLRenderer,
+    BoxGeometry, Mesh, MeshBasicMaterial, Group, Color, Clock
 } from './lib/three.module.js';
 
 (function () {
@@ -14,7 +14,6 @@ import {
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        // 渲染器
         const renderer = new WebGLRenderer({ antialias: true, alpha: true });
         renderer.setPixelRatio(dpr);
         renderer.setClearColor(0x000000, 0);
@@ -24,13 +23,7 @@ import {
         const camera = new PerspectiveCamera(36, 1, 1, 100);
         camera.position.set(0, 0, 26);
 
-        // 灯光：环境光打底 + 方向光轻微打出顶面明暗
-        scene.add(new AmbientLight(0xffffff, 0.88));
-        const dir = new DirectionalLight(0xffffff, 0.55);
-        dir.position.set(6, 10, 12);
-        scene.add(dir);
-
-        // 逐格提取自原版截图的配色
+        // 配色（采样自原版）
         const PALETTE = {
             D: new Color(0x3c8538), // 深绿
             G: new Color(0x70e76b), // 亮绿
@@ -39,28 +32,27 @@ import {
             b: new Color(0x9ed4fb), // 天蓝
             K: new Color(0xe6bee0), // 粉紫渐变（纯色近似）
             g: new Color(0xc7c39a), // 粉绿渐变（纯色近似）
-            h: new Color(0xDCDEE3), // 占位灰块（原 Octocat 位置）
-            ',': new Color(0xedf0ee) // 淡灰点缀块
+            h: new Color(0xDCDEE3)  // 占位灰块（原 Octocat 位置）
         };
 
-        // 方块位图：8 行 × 15 列；'.'=留白不画，h=占位块，','=淡灰点缀
+        // 背景格：白 / 极浅灰棋盘交替（对比极弱，几乎融入背景）
+        const BG_A = new Color(0xFFFFFF);
+        const BG_B = new Color(0xF6F7F6);
+
+        // 方块位图：5 行 × 16 列；'.'=背景格；其余字符为彩色/占位
         const MAP = [
-            "D...g..........",
-            ".k.D..,,.......",
-            "..D..pD........",
-            ".D.DGGhh..,....",
-            "p..gk.hhG.,....",
-            "..KG.Dhh....,..",
-            ".bb...b.,.,.,..",
-            "kD.....K.....,."
+            ".k.D....KG......",
+            "..D....pgh......",
+            ".D.DGG.pGhp.....",
+            "..KGkD..khD.....",
+            "..b..bKbh......."
         ];
         const rows = MAP.length;
         const cols = MAP[0].length;
 
-        // 原图方块为扁矩形（宽≈2.08×高），行列间距同比例
-        const gapX = 2.9, gapY = 1.35;
-        const geo = new BoxGeometry(1.9, 0.92, 0.6);
-        const geoBg = new BoxGeometry(1.7, 0.8, 0.5);
+        // 列行间距与方块尺寸（留细缝）
+        const gapX = 1.0, gapY = 1.0;
+        const geo = new BoxGeometry(0.84, 0.84, 0.1);
 
         const cubes = [];
         const group = new Group();
@@ -69,25 +61,18 @@ import {
         for (let j = 0; j < rows; j++) {
             for (let i = 0; i < cols; i++) {
                 const code = MAP[j][i] || '.';
-                if (code === '.') continue; // 留白
-                const color = PALETTE[code];
-                const isColor = code !== ',' && code !== 'h';
+                const isColor = code !== '.';
+                const color = isColor ? PALETTE[code] : ((i + j) % 2 === 0 ? BG_A : BG_B);
+
+                const mat = new MeshBasicMaterial({ color, transparent: true, opacity: 0.98 });
+                const mesh = new Mesh(geo, mat);
+
                 const x = (i - (cols - 1) / 2) * gapX;
                 const y = (j - (rows - 1) / 2) * gapY;
-
-                const mat = new MeshLambertMaterial({
-                    color,
-                    transparent: true,
-                    opacity: code === ',' ? 0.5 : 0.96
-                });
-                const mesh = new Mesh(isColor || code === 'h' ? geo : geoBg, mat);
-
-                // 方块基本保持同一平面，仅轻微 z 错落
-                const z = (isColor || code === 'h') ? 0.5 : (Math.random() - 0.5) * 1.0;
-                mesh.position.set(x, y, z);
+                mesh.position.set(x, y, 0);
 
                 const phase = Math.random() * Math.PI * 2;
-                const floatAmp = 0.1 + Math.random() * 0.12;
+                const floatAmp = 0.04 + Math.random() * 0.05;
                 mesh.userData = { baseY: y, phase, floatAmp };
 
                 group.add(mesh);
@@ -95,7 +80,7 @@ import {
             }
         }
 
-        // 鼠标视差
+        // 鼠标视差（弱）
         let mouseX = 0, mouseY = 0;
         function onMove(e) {
             const r = host.getBoundingClientRect();
@@ -105,7 +90,7 @@ import {
         host.addEventListener('mousemove', onMove);
         host.addEventListener('mouseleave', () => { mouseX = 0; mouseY = 0; });
 
-        // 自适应：根据容器宽高比调整相机距离，保证整幅方块可见
+        // 自适应：按容器宽高比调整相机距离，整幅网格可见
         function resize() {
             const w = host.clientWidth, h = host.clientHeight;
             renderer.setSize(w, h);
@@ -115,7 +100,7 @@ import {
             const halfH = (rows - 1) / 2 * gapY;
             const distH = halfH / Math.tan(vFov / 2);
             const distW = halfW / (Math.tan(vFov / 2) * camera.aspect);
-            camera.position.z = Math.max(distH, distW) + 2;
+            camera.position.z = Math.max(distH, distW) + 1.5;
             camera.updateProjectionMatrix();
         }
         resize();
@@ -135,16 +120,13 @@ import {
                 }
             });
 
-            // 整体随鼠标轻微视差倾斜与平移
-            group.rotation.y += (mouseX * 0.12 - group.rotation.y) * 0.05;
-            group.rotation.x += (-mouseY * 0.08 - group.rotation.x) * 0.05;
-            group.position.x += (mouseX * 0.6 - group.position.x) * 0.05;
+            group.rotation.y += (mouseX * 0.08 - group.rotation.y) * 0.05;
+            group.rotation.x += (-mouseY * 0.05 - group.rotation.x) * 0.05;
 
             renderer.render(scene, camera);
         }
         animate();
 
-        // 离开视口时停止渲染，节省性能
         if ('IntersectionObserver' in window) {
             const io = new IntersectionObserver((entries) => {
                 entries.forEach(en => {
