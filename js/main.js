@@ -313,4 +313,105 @@ document.addEventListener("DOMContentLoaded", () => {
     featureCards.forEach(card => {
         card.addEventListener('click', () => switchPreview(card.dataset.preview));
     });
+
+    // ---首页底部点阵：默认浅灰 + 呼吸缩放，鼠标移入按距离点亮品牌紫
+    const dotsHost = document.querySelector('.footer-dots');
+    if (dotsHost) {
+        const canvas = document.createElement('canvas');
+        dotsHost.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+
+        const COLOR_BRAND = [100, 97, 241];   // --brand
+        const COLOR_BRAND2 = [139, 92, 246];  // --brand-2
+        const COLOR_GRAY = [110, 110, 115];   // 次级灰
+        const GAP = 26;            // 点阵间距
+        const BASE_R = 2.6;        // 默认点半径
+        const HOVER_RADIUS = 110;  // 鼠标点亮半径
+        let dots = [];
+        let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let mouse = { x: -9999, y: -9999, inside: false };
+        let rafId = null;
+        let phase = 0;
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function buildDots() {
+            dots = [];
+            for (let y = GAP / 2; y < H; y += GAP) {
+                for (let x = GAP / 2; x < W; x += GAP) {
+                    dots.push({ x, y });
+                }
+            }
+        }
+
+        function resize() {
+            const rect = dotsHost.getBoundingClientRect();
+            W = rect.width; H = rect.height;
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+            canvas.style.width = W + 'px';
+            canvas.style.height = H + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            buildDots();
+        }
+
+        function draw() {
+            // 呼吸缩放：0.96 ↔ 1.04，透明度 0.8 ↔ 1
+            phase += 0.035;
+            const breathe = reduceMotion ? 1 : 0.5 + 0.5 * Math.sin(phase);
+            const scale = 0.96 + 0.08 * breathe;
+            const baseOpacity = 0.34 + 0.1 * breathe;
+
+            ctx.clearRect(0, 0, W, H);
+            const cx = W / 2, cy = H / 2;
+
+            dots.forEach(d => {
+                const dx = d.x - cx;
+                const dy = d.y - cy;
+                const px = cx + dx * scale;
+                const py = cy + dy * scale;
+
+                let t = 0; // 0 灰 → 1 品牌紫
+                if (mouse.inside) {
+                    const dist = Math.hypot(px - mouse.x, py - mouse.y);
+                    if (dist < HOVER_RADIUS) {
+                        t = 1 - dist / HOVER_RADIUS;
+                        t = t * t; // 让边缘更柔
+                    }
+                }
+
+                // 左右渐隐遮罩，边缘点淡出
+                const edge = Math.min(px / W, (W - px) / W);
+                const fade = Math.min(1, edge / 0.12);
+
+                const r = BASE_R + (BASE_R * 0.7) * t;
+                const o = (t > 0 ? 0.85 : baseOpacity) * fade;
+                const c = t > 0
+                    ? COLOR_BRAND2.map((v, i) => Math.round(v + (COLOR_BRAND[i] - v) * t))
+                    : COLOR_GRAY;
+
+                ctx.beginPath();
+                ctx.arc(px, py, r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${o})`;
+                ctx.fill();
+            });
+            rafId = requestAnimationFrame(draw);
+        }
+
+        dotsHost.addEventListener('mousemove', (e) => {
+            const rect = dotsHost.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+            mouse.inside = true;
+        });
+        dotsHost.addEventListener('mouseleave', () => {
+            mouse.inside = false;
+            mouse.x = -9999; mouse.y = -9999;
+        });
+
+        resize();
+        draw();
+        window.addEventListener('resize', () => {
+            resize();
+        });
+    }
 });
