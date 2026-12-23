@@ -880,8 +880,8 @@ img {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 64px;
-  padding-right: 64px;
+  gap: 80px;
+  padding-right: 80px;
 }
 
 .index .trust-wall__item {
