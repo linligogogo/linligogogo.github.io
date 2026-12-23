@@ -453,7 +453,7 @@ img {
 .footer-dots {
   width: 100%;
   max-width: var(--mw);
-  height: 110px;
+  height: 130px;
   display: block;
   margin: 0 auto 20px;
   cursor: default;
