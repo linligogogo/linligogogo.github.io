@@ -261,39 +261,56 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // ---blog页左侧滚动条
     const scrollThumb = document.querySelector('.scroll-thumb');
-    window.addEventListener('scroll', throttle(() => {
-        const scrollPercentage = (window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
-        scrollThumb.style.height = `${scrollPercentage}%`;
-    }, 16));
+    if (scrollThumb) {
+        window.addEventListener('scroll', throttle(() => {
+            const scrollPercentage = (window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
+            scrollThumb.style.height = `${scrollPercentage}%`;
+        }, 16));
+    }
 
 
     // ---work页评价
     const track = document.getElementById("rowScroll");
     let isPaused = false;
 
-    track.innerHTML += track.innerHTML;
+    if (track) {
+        track.innerHTML += track.innerHTML;
 
-    let scrollAmount = 0;
-    function scrollCards() {
-        if (!isPaused) {
-            scrollAmount -= 1; // 控制滚动速度
-            if (scrollAmount <= -track.scrollWidth / 2) {
-                scrollAmount = 0; // 回到起点，形成无缝循环
+        let scrollAmount = 0;
+        function scrollCards() {
+            if (!isPaused) {
+                scrollAmount -= 1; // 控制滚动速度
+                if (scrollAmount <= -track.scrollWidth / 2) {
+                    scrollAmount = 0; // 回到起点，形成无缝循环
+                }
+                track.style.transform = `translateX(${scrollAmount}px)`;
             }
-            track.style.transform = `translateX(${scrollAmount}px)`;
+            requestAnimationFrame(scrollCards);
         }
-        requestAnimationFrame(scrollCards);
-    }
-    scrollCards();
+        scrollCards();
 
-    document.querySelectorAll(".review-item").forEach(card => {
-        card.addEventListener("mouseenter", () => {
-            isPaused = true;
-            card.classList.add("hovered"); // 添加新类
+        document.querySelectorAll(".review-item").forEach(card => {
+            card.addEventListener("mouseenter", () => {
+                isPaused = true;
+                card.classList.add("hovered"); // 添加新类
+            });
+            card.addEventListener("mouseleave", () => {
+                isPaused = false;
+                card.classList.remove("hovered"); // 移除新类
+            });
         });
-        card.addEventListener("mouseleave", () => {
-            isPaused = false;
-            card.classList.remove("hovered"); // 移除新类
-        });
+    }
+
+    // ---首页特性板块：左侧标题切换右侧预览卡片
+    const featureCards = document.querySelectorAll('.feature-card');
+    const previewItems = document.querySelectorAll('.preview-item');
+
+    function switchPreview(index) {
+        featureCards.forEach(c => c.classList.toggle('is-active', c.dataset.preview === String(index)));
+        previewItems.forEach((p, i) => p.classList.toggle('preview-item-active', i == index));
+    }
+
+    featureCards.forEach(card => {
+        card.addEventListener('click', () => switchPreview(card.dataset.preview));
     });
 });
