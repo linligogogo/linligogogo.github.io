@@ -1,5 +1,6 @@
 // --- 首页底部 3D 方块场景（three.js ESM）---
-// 浅灰方块铺满背景，中央品牌紫方块聚拢成小鸟轮廓；方块在空间缓慢浮动错落，鼠标轻微视差。
+// 复刻 GitHub 社区横幅：规整方格网格，多彩方块集中左侧，右侧浅灰留白；
+// 原 Octocat 形象位置以浅灰占位块标记；方块在三维空间轻微浮动，鼠标移动整体视差跟随。
 import {
     Scene, PerspectiveCamera, WebGLRenderer, AmbientLight, DirectionalLight,
     BoxGeometry, Mesh, MeshLambertMaterial, Group, Color, Clock
@@ -26,44 +27,39 @@ import {
         const camera = new PerspectiveCamera(36, W / H, 1, 100);
         camera.position.set(0, 0, 26);
 
-        // 灯光：环境光打底 + 方向光打出顶面/侧面明暗，体现立体厚度
+        // 灯光：环境光打底 + 方向光打出顶面/侧面明暗
         scene.add(new AmbientLight(0xffffff, 0.72));
         const dir = new DirectionalLight(0xffffff, 1.1);
         dir.position.set(6, 10, 12);
         scene.add(dir);
 
-        // 站点配色
-        const COL_BRAND = new Color(0x6461F1);
-        const COL_BRAND2 = new Color(0x8B5CF6);
-        const COL_GRAY = new Color(0xD9D9DE);
-        const COL_GRAY2 = new Color(0xEAECF0);
+        // 原版多彩配色；'.'=淡灰铺底块，','=点缀灰块，h=占位灰块
+        const PALETTE = {
+            g: new Color(0x2E7D32), // 深绿
+            G: new Color(0x4ADE60), // 亮绿
+            p: new Color(0xB794F6), // 紫
+            P: new Color(0xF6A8C9), // 粉
+            b: new Color(0x90CDF4), // 天蓝
+            '.': new Color(0xE6E8EC), // 淡灰铺底块
+            ',': new Color(0xDCDEE3), // 点缀灰块
+            h: new Color(0xCFD2D8) // 占位灰块（原 Octocat 位置）
+        };
 
-        // 像素飞鸟位图（13×7，展翅造型：两翼上扬展开，尾羽下收）
-        const BIRD = [
-            "1000001000001",
-            "1100111110011",
-            "0111111111110",
-            "0011111111100",
-            "0001111111000",
-            "0000111100000",
-            "0000011000000"
+        // 方块位图：6 行 × 16 列；淡灰网格铺满，彩色集中左侧，右侧淡灰留白；h 为占位块
+        const MAP = [
+            ".,G.............",
+            "g.,h.PG.........",
+            "p.,h.G..........",
+            "p..,G...........",
+            ".,b.............",
+            ".,b............."
         ];
-        const birdW = BIRD[0].length, birdH = BIRD.length;
+        const rows = MAP.length;
+        const cols = MAP[0].length;
 
-        // 网格布局：横向列数、纵向行数、间距
-        const cols = 15, rows = 7;
-        const gapX = 3.0, gapY = 3.0;
-        const geo = new BoxGeometry(1.6, 1.6, 1.6);
-        const geoBg = new BoxGeometry(1.15, 1.15, 1.15);
-
-        // 计算每格是否属于小鸟（中央定位）
-        function isBird(i, j) {
-            const ox = Math.round((cols - birdW) / 2);
-            const oy = Math.round((rows - birdH) / 2);
-            const gi = i - ox, gj = j - oy;
-            if (gi < 0 || gj < 0 || gi >= birdW || gj >= birdH) return false;
-            return BIRD[gj][gi] === "1";
-        }
+        const gapX = 2.9, gapY = 3.1;
+        const geo = new BoxGeometry(1.55, 1.55, 1.55);
+        const geoBg = new BoxGeometry(1.3, 1.3, 1.3);
 
         const cubes = [];
         const group = new Group();
@@ -71,31 +67,26 @@ import {
 
         for (let j = 0; j < rows; j++) {
             for (let i = 0; i < cols; i++) {
+                const code = MAP[j][i] || '.';
+                const color = PALETTE[code];
+                const isColor = code !== '.' && code !== ',' && code !== 'h';
                 const x = (i - (cols - 1) / 2) * gapX;
                 const y = (j - (rows - 1) / 2) * gapY;
-                const bird = isBird(i, j);
-
-                let color;
-                if (bird) {
-                    color = (j + i) % 2 === 0 ? COL_BRAND : COL_BRAND2;
-                } else {
-                    color = (j + i) % 2 === 0 ? COL_GRAY : COL_GRAY2;
-                }
 
                 const mat = new MeshLambertMaterial({
                     color,
                     transparent: true,
-                    opacity: bird ? 0.96 : 0.42
+                    opacity: code === '.' ? 0.22 : (code === ',' ? 0.4 : 0.95)
                 });
-                const mesh = new Mesh(bird ? geo : geoBg, mat);
+                const mesh = new Mesh(isColor || code === 'h' ? geo : geoBg, mat);
 
-                // 鸟块靠前、背景灰块在 z 方向错落，形成纵深
-                const z = bird ? 0.9 : (Math.random() - 0.5) * 3.0;
+                // 彩色/占位块略靠前，淡灰块在 z 方向错落
+                const z = (isColor || code === 'h') ? 0.8 : (Math.random() - 0.5) * 2.4;
                 mesh.position.set(x, y, z);
 
                 const phase = Math.random() * Math.PI * 2;
-                const floatAmp = bird ? 0.12 : 0.18 + Math.random() * 0.18;
-                mesh.userData = { baseY: y, phase, floatAmp, bird };
+                const floatAmp = 0.14 + Math.random() * 0.16;
+                mesh.userData = { baseY: y, phase, floatAmp };
 
                 group.add(mesh);
                 cubes.push(mesh);
