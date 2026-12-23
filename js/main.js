@@ -323,11 +323,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const COLOR_BRAND = [100, 97, 241];   // --brand
         const COLOR_BRAND2 = [139, 92, 246];  // --brand-2
+        const COLOR_BIRD = [74, 72, 190];    // 小鸟深色（站点紫加深）
         const COLOR_GRAY = [110, 110, 115];   // 次级灰
         const GAP = 26;            // 点阵间距
         const BASE_R = 2.6;        // 默认点半径
         const HOVER_RADIUS = 110;  // 鼠标点亮半径
         let dots = [];
+        // 像素飞鸟位图（13×7，展翅：双翅上扬+中部身体+右侧尖尾）
+        const BIRD = [
+            "1000001000001",
+            "0110011100110",
+            "0011111111100",
+            "0001111111110",
+            "0011111111100",
+            "0110011100110",
+            "1000001000001"
+        ];
+        let birdCells = [];
         let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
         let mouse = { x: -9999, y: -9999, inside: false };
         let rafId = null;
@@ -341,6 +353,18 @@ document.addEventListener("DOMContentLoaded", () => {
                     dots.push({ x, y });
                 }
             }
+            // 小鸟按网格居中定位
+            const bw = BIRD[0].length, bh = BIRD.length;
+            const ox = (W - bw * GAP) / 2;
+            const oy = (H - bh * GAP) / 2;
+            birdCells = [];
+            BIRD.forEach((row, j) => {
+                row.split("").forEach((ch, i) => {
+                    if (ch === "1") {
+                        birdCells.push({ x: ox + i * GAP + GAP / 2, y: oy + j * GAP + GAP / 2 });
+                    }
+                });
+            });
         }
 
         function resize() {
@@ -354,6 +378,20 @@ document.addEventListener("DOMContentLoaded", () => {
             buildDots();
         }
 
+        function cellColor(t, base) {
+            return t > 0
+                ? COLOR_BRAND2.map((v, i) => Math.round(v + (COLOR_BRAND[i] - v) * t))
+                : base;
+        }
+
+        function dotT(px, py) {
+            if (!mouse.inside) return 0;
+            const dist = Math.hypot(px - mouse.x, py - mouse.y);
+            if (dist >= HOVER_RADIUS) return 0;
+            const t = 1 - dist / HOVER_RADIUS;
+            return t * t;
+        }
+
         function draw() {
             // 呼吸缩放：0.96 ↔ 1.04，透明度 0.8 ↔ 1
             phase += 0.035;
@@ -363,32 +401,38 @@ document.addEventListener("DOMContentLoaded", () => {
 
             ctx.clearRect(0, 0, W, H);
             const cx = W / 2, cy = H / 2;
+            const birdSet = new Set(birdCells.map(b => `${Math.round(b.x)},${Math.round(b.y)}`));
 
+            // 背景浅灰点阵（跳过小鸟格）
             dots.forEach(d => {
-                const dx = d.x - cx;
-                const dy = d.y - cy;
-                const px = cx + dx * scale;
-                const py = cy + dy * scale;
-
-                let t = 0; // 0 灰 → 1 品牌紫
-                if (mouse.inside) {
-                    const dist = Math.hypot(px - mouse.x, py - mouse.y);
-                    if (dist < HOVER_RADIUS) {
-                        t = 1 - dist / HOVER_RADIUS;
-                        t = t * t; // 让边缘更柔
-                    }
-                }
-
-                // 左右渐隐遮罩，边缘点淡出
+                if (birdSet.has(`${Math.round(d.x)},${Math.round(d.y)}`)) return;
+                const dx = d.x - cx, dy = d.y - cy;
+                const px = cx + dx * scale, py = cy + dy * scale;
+                const t = dotT(px, py);
                 const edge = Math.min(px / W, (W - px) / W);
                 const fade = Math.min(1, edge / 0.12);
 
                 const r = BASE_R + (BASE_R * 0.7) * t;
                 const o = (t > 0 ? 0.85 : baseOpacity) * fade;
-                const c = t > 0
-                    ? COLOR_BRAND2.map((v, i) => Math.round(v + (COLOR_BRAND[i] - v) * t))
-                    : COLOR_GRAY;
+                const c = cellColor(t, COLOR_GRAY);
+                ctx.beginPath();
+                ctx.arc(px, py, r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${o})`;
+                ctx.fill();
+            });
 
+            // 像素小鸟：深色站点紫实心、点更大更实，整体随呼吸轻微放大
+            const birdPulse = reduceMotion ? 1 : 0.92 + 0.08 * breathe;
+            birdCells.forEach(b => {
+                const dx = b.x - cx, dy = b.y - cy;
+                const px = cx + dx * birdPulse, py = cy + dy * birdPulse;
+                const t = dotT(px, py);
+                // 小鸟默认深色，hover 时提亮到品牌主色
+                const c = cellColor(t, COLOR_BIRD);
+                const edge = Math.min(px / W, (W - px) / W);
+                const fade = Math.min(1, edge / 0.12);
+                const r = BASE_R + 1.1 + (BASE_R * 0.7) * t;
+                const o = (t > 0 ? 0.95 : 0.92) * fade;
                 ctx.beginPath();
                 ctx.arc(px, py, r, 0, Math.PI * 2);
                 ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${o})`;
