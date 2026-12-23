@@ -427,8 +427,8 @@ img {
   width: 100%;
   max-width: var(--mw);
   display: flex;
-  flex-direction: row;
-  justify-content: space-between;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
   gap: 4px;
 }
@@ -447,6 +447,34 @@ img {
   justify-content: flex-start;
   align-items: center;
   gap: 8px;
+}
+
+/* ===== 页脚点阵装饰横幅（纯 CSS 生成，无具体形象） ===== */
+.footer-dots {
+  width: 100%;
+  max-width: var(--mw);
+  height: 88px;
+  display: block;
+  margin: 0 auto 24px;
+  background-image:
+    radial-gradient(circle at 12% 38%, rgba(100, 97, 241, 0.22) 3px, transparent 3.6px),
+    radial-gradient(circle at 24% 62%, rgba(110, 110, 115, 0.16) 2.5px, transparent 3.1px),
+    radial-gradient(circle at 36% 30%, rgba(139, 92, 246, 0.18) 3px, transparent 3.6px),
+    radial-gradient(circle at 48% 58%, rgba(110, 110, 115, 0.14) 2.5px, transparent 3.1px),
+    radial-gradient(circle at 60% 34%, rgba(100, 97, 241, 0.16) 3px, transparent 3.6px),
+    radial-gradient(circle at 72% 60%, rgba(139, 92, 246, 0.16) 2.5px, transparent 3.1px),
+    radial-gradient(circle at 84% 36%, rgba(110, 110, 115, 0.16) 3px, transparent 3.6px),
+    radial-gradient(circle at 93% 58%, rgba(100, 97, 241, 0.18) 2.5px, transparent 3.1px);
+  background-repeat: no-repeat;
+  background-position: center;
+  mask-image: linear-gradient(90deg, transparent, #fff 18%, #fff 82%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #fff 18%, #fff 82%, transparent);
+  animation: footerDotsFloat 6s ease-in-out infinite;
+}
+
+@keyframes footerDotsFloat {
+  0%, 100% { transform: translateY(0); opacity: .85; }
+  50% { transform: translateY(-6px); opacity: 1; }
 }
 
 .footer .footer-content a {
