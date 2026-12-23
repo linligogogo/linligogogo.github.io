@@ -103,13 +103,20 @@ import {
         host.addEventListener('mousemove', onMove);
         host.addEventListener('mouseleave', () => { mouseX = 0; mouseY = 0; });
 
-        // 自适应
+        // 自适应：根据容器宽高比调整相机距离，保证整幅方块可见
         function resize() {
             const w = host.clientWidth, h = host.clientHeight;
             renderer.setSize(w, h);
             camera.aspect = w / h;
+            const vFov = camera.fov * Math.PI / 180;
+            const halfW = (cols - 1) / 2 * gapX;
+            const halfH = (rows - 1) / 2 * gapY;
+            const distH = halfH / Math.tan(vFov / 2);
+            const distW = halfW / (Math.tan(vFov / 2) * camera.aspect);
+            camera.position.z = Math.max(distH, distW) + 2;
             camera.updateProjectionMatrix();
         }
+        resize();
         window.addEventListener('resize', resize);
 
         const clock = new Clock();
